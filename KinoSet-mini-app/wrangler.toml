@@ -1,0 +1,15 @@
+name = "tasvr-bot"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Cron: har kuni 03:00 UTC — referral 10 kunlik tekshiruvi
+[triggers]
+crons = ["0 3 * * *"]
+
+# Maxfiy qiymatlarni `npx wrangler secret put NOMI` bilan qo'shing:
+#   TELEGRAM_BOT_TOKEN, SUPABASE_SERVICE_ROLE_KEY, WEBHOOK_SECRET
+[vars]
+SUPABASE_URL = ""
+SITE_URL = "https://kinoset.lovable.app"
+BOT_USERNAME = "KinoSet_bot"
+ADMIN_IDS = "0"
