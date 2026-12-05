@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
 
         const update = await request.json();
         try {
-          const { handleUpdate } = await import("@/lib/bot-handler.server");
+          const { handleUpdate } = await import("@/lib/bot-webhook.server");
           await handleUpdate(update);
         } catch (e) {
           console.error("[telegram] handler error", e);
