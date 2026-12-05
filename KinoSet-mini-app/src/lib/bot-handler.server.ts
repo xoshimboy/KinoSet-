@@ -21,6 +21,10 @@ type TgUser = { id: number; username?: string; first_name?: string };
 
 const DEFAULT_SITE = "https://kinoset.lovable.app";
 
+function escapeHtml(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function siteUrl(s: Settings) {
   return (s.site_url || process.env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, "");
 }
@@ -499,39 +503,49 @@ export async function handleUpdate(update: any) {
       await sendMessage(user.telegram_id, `🎞 <b>file_id</b>\n\n<code>${f.file_id}</code>`);
       return;
     }
+    const pendingKey = `ai_pending_${user.telegram_id}`;
+    const { error: pendingError } = await supabaseAdmin.from("app_settings").upsert({ key: pendingKey, value: f.file_id });
+    if (pendingError) {
+      await sendMessage(user.telegram_id, "❌ Kino ma'lumotini saqlab bo'lmadi. Iltimos, videoni qayta yuboring.");
+      return;
+    }
     await sendMessage(user.telegram_id, "🤖 <b>AI kinoni tanimoqda…</b>\nBir necha soniya kuting ⏳");
     const hint = [msg.caption, f.file_name].filter(Boolean).join(" | ");
     try {
       const { aiAddMovie } = await import("./ai-movie.server");
       const r = await aiAddMovie({ fileId: f.file_id, hint, mime: f.mime_type, fileSize: f.file_size });
       if (r.ok) {
+        await supabaseAdmin.from("app_settings").delete().eq("key", pendingKey).eq("value", f.file_id);
         await sendMessage(
           user.telegram_id,
-          `✅ <b>Kino qo'shildi!</b>\n\n🎬 ${r.title}${r.code ? `\n🔑 Kod: <code>${r.code}</code>` : ""}\n${r.hasPoster ? "🖼 Poster topildi" : "🖼 Poster topilmadi — admin paneldan qo'ying"}`,
+          `✅ <b>Kino qo'shildi!</b>\n\n🎬 ${escapeHtml(r.title)}${r.code ? `\n🔑 Kod: <code>${r.code}</code>` : ""}\n${r.hasPoster ? "🖼 Poster topildi" : "🖼 Poster topilmadi — admin paneldan qo'ying"}`,
           [[{ text: "🛠 Admin panelda tahrirlash", url: `${siteUrl(s)}/admin` }]],
         );
       } else {
-        await supabaseAdmin.from("app_settings").upsert({ key: `ai_pending_${user.telegram_id}`, value: f.file_id });
-        await sendMessage(user.telegram_id, `🤔 <b>${r.reason}.</b>\n\nKino nomini yozib yuboring — qolganini AI to'ldiradi.`);
+        await sendMessage(user.telegram_id, `🤔 <b>${escapeHtml(r.reason)}.</b>\n\nKino nomini yozib yuboring.`);
       }
-    } catch (e) {
-      await sendMessage(user.telegram_id, `❌ AI xatosi: ${(e as Error).message.slice(0, 300)}\n\nfile_id: <code>${f.file_id}</code>`);
+    } catch {
+      await sendMessage(user.telegram_id, "❌ Kinoni aniqlab bo'lmadi. Kino nomini yozib qayta urinib ko'ring.");
     }
     return;
   }
 
   // Admin AI so'ragan nomni yozdi
   if (isAdmin && text && !text.startsWith("/") && s[`ai_pending_${user.telegram_id}`]) {
-    const fileId = s[`ai_pending_${user.telegram_id}`];
-    await supabaseAdmin.from("app_settings").delete().eq("key", `ai_pending_${user.telegram_id}`);
+    const pendingKey = `ai_pending_${user.telegram_id}`;
+    const fileId = s[pendingKey];
     await sendMessage(user.telegram_id, "🤖 Ma'lumotlar qidirilmoqda…");
     try {
       const { aiAddMovie } = await import("./ai-movie.server");
       const r = await aiAddMovie({ fileId, titleOverride: text });
-      if (r.ok)
-        await sendMessage(user.telegram_id, `✅ <b>Kino qo'shildi!</b>\n\n🎬 ${r.title}${r.code ? `\n🔑 Kod: <code>${r.code}</code>` : ""}\n${r.hasPoster ? "🖼 Poster topildi" : "🖼 Poster topilmadi — admin paneldan qo'ying"}`);
-    } catch (e) {
-      await sendMessage(user.telegram_id, `❌ Xato: ${(e as Error).message.slice(0, 300)}`);
+      if (r.ok) {
+        await supabaseAdmin.from("app_settings").delete().eq("key", pendingKey).eq("value", fileId);
+        await sendMessage(user.telegram_id, `✅ <b>Kino qo'shildi!</b>\n\n🎬 ${escapeHtml(r.title)}${r.code ? `\n🔑 Kod: <code>${r.code}</code>` : ""}\n${r.hasPoster ? "🖼 Poster topildi" : "🖼 Poster topilmadi — admin paneldan qo'ying"}`);
+      } else {
+        await sendMessage(user.telegram_id, `🤔 ${escapeHtml(r.reason)}. Kino nomini boshqacha yozib ko'ring.`);
+      }
+    } catch {
+      await sendMessage(user.telegram_id, "❌ Ma'lumotlarni olib bo'lmadi. Kino nomini qayta yuborib urinib ko'ring.");
     }
     return;
   }

@@ -308,7 +308,7 @@ export const aiAddMovieFn = createServerFn({ method: "POST" })
     const { aiAddMovie } = await import("./ai-movie.server");
     try {
       return await aiAddMovie({ fileId: data.fileId, titleOverride: data.title || undefined });
-    } catch (e) {
-      return { ok: false as const, needTitle: true as const, reason: (e as Error).message };
+    } catch {
+      return { ok: false as const, needTitle: true as const, reason: "Kino ma'lumotlarini olib bo'lmadi. Keyinroq qayta urinib ko'ring." };
     }
   });
