@@ -115,6 +115,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="uz" className="dark">
       <head>
         <HeadContent />
+        <script src="https://telegram.org/js/telegram-web-app.js" async />
       </head>
       <body className="bg-background text-foreground">
         {children}

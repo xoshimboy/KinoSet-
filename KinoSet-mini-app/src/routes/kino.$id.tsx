@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Send, Star, PlayCircle, Check, Film } from "lucide-react";
-import { getMovie, trackClick, listMovieParts, getBotUsername } from "@/lib/movies.functions";
+import { ArrowLeft, Star, PlayCircle, Film } from "lucide-react";
+import { getMovie, trackClick, listMovieParts } from "@/lib/movies.functions";
+import { MoviePlayer } from "@/components/MoviePlayer";
 import { pushHistory } from "@/hooks/use-history";
 import { AdReward } from "@/components/AdReward";
 import { useXp } from "@/hooks/use-xp";
@@ -53,58 +54,25 @@ function KinoDetail() {
     queryKey: ["movieParts", id],
     queryFn: () => listMovieParts({ data: { movieId: id } }),
   });
-  const { data: bot } = useQuery({ queryKey: ["botUsername"], queryFn: () => getBotUsername() });
-  const botName = bot?.username ?? "KinoSet_bot";
   const { awardAd } = useXp();
-  const [sending, setSending] = useState<"loading" | "done" | null>(null);
+  const [part, setPart] = useState(0);
 
   useEffect(() => {
-    if (sending !== "loading") return;
-    const t1 = setTimeout(() => setSending("done"), 1800);
-    return () => clearTimeout(t1);
-  }, [sending]);
-  useEffect(() => {
-    if (sending !== "done") return;
-    const t2 = setTimeout(() => setSending(null), 2600);
-    return () => clearTimeout(t2);
-  }, [sending]);
+    if (!m) return;
+    trackClick({ data: { id } }).catch(() => {});
+    pushHistory({ id: m.id, title: m.title_uz, poster: m.poster_url ?? null });
+  }, [id, m]);
 
   if (!m) {
     return <p className="py-20 text-center text-muted-foreground">Kino topilmadi</p>;
   }
 
-  function onTelegramClick() {
-    trackClick({ data: { id } }).catch(() => {});
-    pushHistory({ id: m!.id, title: m!.title_uz, poster: m!.poster_url ?? null });
-    setSending("loading");
+  function onPlay(partNumber: number) {
+    setPart(partNumber);
   }
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-4">
-      {sending && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-7 bg-background/85 px-6 backdrop-blur-xl">
-          {sending === "loading" ? (
-            <>
-              <OrbLoader />
-              <GlitchLoader text="Yuborilmoqda" />
-              <p className="text-center text-sm text-muted-foreground">
-                Kino Telegram botga yuborilmoqda…
-              </p>
-            </>
-          ) : (
-            <div className="animate-rise-in flex flex-col items-center gap-4 text-center">
-              <div className="animate-glow-pulse flex h-20 w-20 items-center justify-center rounded-full bg-telegram">
-                <Check className="h-10 w-10 text-telegram-foreground" />
-              </div>
-              <h2 className="font-display text-3xl text-foreground">Telegram botga o'tdingiz!</h2>
-              <p className="max-w-xs text-sm text-muted-foreground">
-                Kino botga yuborildi 🎬 Telegram'ni ochib tomosha qilishni boshlang.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
       <button
         onClick={() => router.history.back()}
         className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -174,41 +142,28 @@ function KinoDetail() {
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {parts!.map((p) => (
-              <a
+              <button
+                type="button"
                 key={p.id}
-                href={`https://t.me/${botName}?start=movie_${m.id}_p${p.part_number}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onTelegramClick}
-                className="ios-card flex items-center gap-2 p-3 text-sm font-semibold transition-transform active:scale-[0.98]"
+                onClick={() => onPlay(p.part_number)}
+                aria-pressed={part === p.part_number}
+                className={`ios-card flex items-center gap-2 p-3 text-left text-sm font-semibold transition-transform active:scale-[0.98] ${part === p.part_number ? "ring-2 ring-gold" : ""}`}
               >
                 <PlayCircle className="h-4 w-4 shrink-0 text-brand-blue" />
                 <span className="truncate">{p.title || `${p.part_number}-qism`}</span>
-              </a>
+              </button>
             ))}
           </div>
         </section>
       )}
 
       <div className="mt-6">
-        {m.tg_file_id || m.telegram_url ? (
-          <a
-            href={
-              m.tg_file_id
-                ? `https://t.me/${botName}?start=movie_${m.id}`
-                : (m.telegram_url as string)
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onTelegramClick}
-            className="animate-glow-pulse flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-telegram text-base font-bold text-telegram-foreground shadow-lg shadow-black/40 transition-transform active:scale-[0.98]"
-          >
-            <Send className="h-5 w-5" />
-            Telegram'da ko'rish
-          </a>
-        ) : (
-          <p className="text-sm text-muted-foreground">Video hali qo'shilmagan</p>
-        )}
+        <MoviePlayer
+          movieId={m.id}
+          part={part}
+          poster={m.banner_url || m.poster_url}
+          title={m.title_uz}
+        />
       </div>
 
       <section className="ios-card mt-6 p-4">
