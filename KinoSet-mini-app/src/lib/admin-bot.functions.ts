@@ -259,7 +259,8 @@ export const setupWebhook = createServerFn({ method: "POST" })
       body: JSON.stringify({
         url: data.url,
         secret_token: secret,
-        allowed_updates: ["message", "edited_message", "callback_query", "my_chat_member"],
+        allowed_updates: ["message", "my_chat_member", "pre_checkout_query"],
+        drop_pending_updates: true,
       }),
     });
     const json = (await res.json()) as { ok: boolean; description?: string };

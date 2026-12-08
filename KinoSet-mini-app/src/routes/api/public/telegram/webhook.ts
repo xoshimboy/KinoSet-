@@ -14,18 +14,22 @@ function safeEqual(a: string, b: string) {
 export const Route = createFileRoute("/api/public/telegram/webhook")({
   server: {
     handlers: {
+      GET: async () => {
+        const configured = !!process.env.TELEGRAM_BOT_TOKEN;
+        return Response.json({ ok: true, configured });
+      },
       POST: async ({ request }) => {
         const token = process.env.TELEGRAM_BOT_TOKEN;
-        if (!token) return new Response("Bot not configured", { status: 500 });
+        if (!token) return new Response("Bot not configured", { status: 503 });
 
-        const expected = deriveSecret(token);
         const got = request.headers.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
-        if (!safeEqual(got, expected)) return new Response("Unauthorized", { status: 401 });
+        if (!safeEqual(got, deriveSecret(token))) return new Response("Unauthorized", { status: 401 });
 
-        const update = await request.json();
         try {
+          const update = await request.json();
           const { handleUpdate } = await import("@/lib/bot-webhook.server");
-          await handleUpdate(update);
+          const reply = await handleUpdate(update);
+          if (reply) return Response.json(reply);
         } catch (e) {
           console.error("[telegram] handler error", e);
         }

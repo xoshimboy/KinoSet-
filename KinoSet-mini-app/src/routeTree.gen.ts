@@ -17,6 +17,7 @@ import { Route as QidirishRouteImport } from './routes/qidirish'
 import { Route as SozlamalarRouteImport } from './routes/sozlamalar'
 import { Route as KinoIdRouteImport } from './routes/kino.$id'
 import { Route as ApiPublicHooksVipExpiryRouteImport } from './routes/api/public/hooks/vip-expiry'
+import { Route as ApiPublicStreamTokenRouteImport } from './routes/api/public/stream.$token'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const ApiPublicHooksVipExpiryRoute = ApiPublicHooksVipExpiryRouteImport.update({
   path: '/api/public/hooks/vip-expiry',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStreamTokenRoute = ApiPublicStreamTokenRouteImport.update({
+  id: '/api/public/stream/$token',
+  path: '/api/public/stream/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/sozlamalar': typeof SozlamalarRoute
   '/kino/$id': typeof KinoIdRoute
   '/api/public/hooks/vip-expiry': typeof ApiPublicHooksVipExpiryRoute
+  '/api/public/stream/$token': typeof ApiPublicStreamTokenRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/sozlamalar': typeof SozlamalarRoute
   '/kino/$id': typeof KinoIdRoute
   '/api/public/hooks/vip-expiry': typeof ApiPublicHooksVipExpiryRoute
+  '/api/public/stream/$token': typeof ApiPublicStreamTokenRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/sozlamalar': typeof SozlamalarRoute
   '/kino/$id': typeof KinoIdRoute
   '/api/public/hooks/vip-expiry': typeof ApiPublicHooksVipExpiryRoute
+  '/api/public/stream/$token': typeof ApiPublicStreamTokenRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/sozlamalar'
     | '/kino/$id'
     | '/api/public/hooks/vip-expiry'
+    | '/api/public/stream/$token'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/sozlamalar'
     | '/kino/$id'
     | '/api/public/hooks/vip-expiry'
+    | '/api/public/stream/$token'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/sozlamalar'
     | '/kino/$id'
     | '/api/public/hooks/vip-expiry'
+    | '/api/public/stream/$token'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   SozlamalarRoute: typeof SozlamalarRoute
   KinoIdRoute: typeof KinoIdRoute
   ApiPublicHooksVipExpiryRoute: typeof ApiPublicHooksVipExpiryRoute
+  ApiPublicStreamTokenRoute: typeof ApiPublicStreamTokenRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -206,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksVipExpiryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/stream/$token': {
+      id: '/api/public/stream/$token'
+      path: '/api/public/stream/$token'
+      fullPath: '/api/public/stream/$token'
+      preLoaderRoute: typeof ApiPublicStreamTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   SozlamalarRoute: SozlamalarRoute,
   KinoIdRoute: KinoIdRoute,
   ApiPublicHooksVipExpiryRoute: ApiPublicHooksVipExpiryRoute,
+  ApiPublicStreamTokenRoute: ApiPublicStreamTokenRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
